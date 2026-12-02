@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dedy Strobery Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; }
+    .card-header { font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- Login Section -->
+  <div id="login-section" class="container mt-5" style="max-width: 420px;">
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+        <h4 class="card-title text-center text-danger mb-3">🍓 Dedy Strobery</h4>
+        <p class="text-center text-muted small mb-4">Manager Portal Login</p>
+        <div id="login-alert" class="alert alert-danger d-none py-2" role="alert"></div>
+        <form id="login-form">
+          <div class="mb-3">
+            <label class="form-label">Username / Email</label>
+            <input type="text" id="username" class="form-control" placeholder="admin" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" id="password" class="form-control" placeholder="admin123" required>
+          </div>
+          <button type="submit" class="btn btn-danger w-100">Sign In</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard & Farmer CRUD Section -->
+  <div id="app-section" class="container py-4 d-none">
+    <header class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+      <div>
+        <h3 class="text-danger mb-0">🍓 Dedy Strobery Manager</h3>
+        <small class="text-muted">Farmer Management Module</small>
+      </div>
+      <div>
+        <span class="me-3 text-secondary">Logged in as <strong id="logged-user">Manager</strong></span>
+        <button id="logout-btn" class="btn btn-outline-secondary btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <div class="row g-4">
+      <!-- Add / Edit Farmer Form -->
+      <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white" id="form-title">Add New Farmer</div>
+          <div class="card-body">
+            <form id="farmer-form">
+              <input type="hidden" id="farmer-id">
+              <div class="mb-3">
+                <label class="form-label">Farmer Name</label>
+                <input type="text" id="farmer-name" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">WhatsApp / Phone</label>
+                <input type="text" id="farmer-phone" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Address / Village</label>
+                <textarea id="farmer-address" class="form-control" rows="2" required></textarea>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger flex-grow-1" id="save-btn">Save Farmer</button>
+                <button type="button" class="btn btn-light d-none" id="cancel-btn">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Farmer List Table -->
+      <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span>Registered Farmers</span>
+            <span class="badge bg-danger" id="farmer-count">0</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Phone / WA</th>
+                  <th>Address</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="farmer-table-body">
+                <!-- Rows injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_USER = { user: "admin", pass: "admin123" };
+    let farmers = JSON.parse(localStorage.getItem("dsm_farmers")) || [
+      { id: 1, name: "Pak Asep", phone: "081234567890", address: "Ciwidey Blok A" },
+      { id: 2, name: "Bu Siti", phone: "081298765432", address: "Ciwidey Blok C" }
+    ];
+
+    // Auth Elements
+    const loginSection = document.getElementById("login-section");
+    const appSection = document.getElementById("app-section");
+    const loginForm = document.getElementById("login-form");
+    const loginAlert = document.getElementById("login-alert");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    // Farmer Form Elements
+    const farmerForm = document.getElementById("farmer-form");
+    const farmerIdInput = document.getElementById("farmer-id");
+    const farmerNameInput = document.getElementById("farmer-name");
+    const farmerPhoneInput = document.getElementById("farmer-phone");
+    const farmerAddressInput = document.getElementById("farmer-address");
+    const formTitle = document.getElementById("form-title");
+    const saveBtn = document.getElementById("save-btn");
+    const cancelBtn = document.getElementById("cancel-btn");
+    const farmerTableBody = document.getElementById("farmer-table-body");
+    const farmerCount = document.getElementById("farmer-count");
+
+    function checkAuth() {
+      if (sessionStorage.getItem("dsm_auth") === "true") {
+        loginSection.classList.add("d-none");
+        appSection.classList.remove("d-none");
+        renderFarmers();
+      } else {
+        loginSection.classList.remove("d-none");
+        appSection.classList.add("d-none");
+      }
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = document.getElementById("username").value.trim();
+      const p = document.getElementById("password").value.trim();
+      if (u === DEFAULT_USER.user && p === DEFAULT_USER.pass) {
+        sessionStorage.setItem("dsm_auth", "true");
+        loginAlert.classList.add("d-none");
+        checkAuth();
+      } else {
+        loginAlert.textContent = "Invalid username or password (use admin / admin123)";
+        loginAlert.classList.remove("d-none");
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      sessionStorage.removeItem("dsm_auth");
+      checkAuth();
+    });
+
+    function saveToStorage() {
+      localStorage.setItem("dsm_farmers", JSON.stringify(farmers));
+      renderFarmers();
+    }
+
+    function renderFarmers() {
+      farmerTableBody.innerHTML = "";
+      farmerCount.textContent = farmers.length;
+
+      if (farmers.length === 0) {
+        farmerTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No farmers registered yet.</td></tr>`;
+        return;
+      }
+
+      farmers.forEach((f, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><strong>${f.name}</strong></td>
+          <td>${f.phone}</td>
+          <td>${f.address}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary me-1" onclick="editFarmer(${f.id})">Edit</button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteFarmer(${f.id})">Delete</button>
+          </td>
+        `;
+        farmerTableBody.appendChild(tr);
+      });
+    }
+
+    farmerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = farmerIdInput.value;
+      const name = farmerNameInput.value.trim();
+      const phone = farmerPhoneInput.value.trim();
+      const address = farmerAddressInput.value.trim();
+
+      if (id) {
+        const index = farmers.findIndex(f => f.id == id);
+        if (index !== -1) {
+          farmers[index] = { id: Number(id), name, phone, address };
+        }
+      } else {
+        farmers.push({ id: Date.now(), name, phone, address });
+      }
+
+      resetForm();
+      saveToStorage();
+    });
+
+    window.editFarmer = function(id) {
+      const f = farmers.find(item => item.id === id);
+      if (!f) return;
+      farmerIdInput.value = f.id;
+      farmerNameInput.value = f.name;
+      farmerPhoneInput.value = f.phone;
+      farmerAddressInput.value = f.address;
+      formTitle.textContent = "Edit Farmer";
+      saveBtn.textContent = "Update Farmer";
+      cancelBtn.classList.remove("d-none");
+    };
+
+    window.deleteFarmer = function(id) {
+      if (confirm("Are you sure you want to delete this farmer?")) {
+        farmers = farmers.filter(f => f.id !== id);
+        saveToStorage();
+        resetForm();
+      }
+    };
+
+    cancelBtn.addEventListener("click", resetForm);
+
+    function resetForm() {
+      farmerForm.reset();
+      farmerIdInput.value = "";
+      formTitle.textContent = "Add New Farmer";
+      saveBtn.textContent = "Save Farmer";
+      cancelBtn.classList.add("d-none");
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>

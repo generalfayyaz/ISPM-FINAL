@@ -8,7 +8,7 @@ Managing strawberry harvest entries, farmer records, stock levels, receipts, and
 ## Team Members
 * **Alwy** — Scope/client alignment, backlog & business process, change management, handover checklist
 * **Dwi** — QA test scenarios, API validation, defect tracking & UAT coordination
-* **Faisal ** — Git/CI setup, architecture & ERD, login & farmer CRUD, harvest & payment logic, stock & reporting, payroll, technical handover
+* **Faisal** — Git/CI setup, architecture & ERD, login & farmer CRUD, harvest & payment logic, stock & reporting, payroll, technical handover
 * **Mario** — Architecture & ERD collaboration, Figma prototype, deployment & release, approved change implementation, documentation
 * **Muhammad Fayyaz** — Sprint planning & tracking, charter & progress presentations, incident/handover support, final demo & submission
 

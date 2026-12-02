@@ -8,6 +8,8 @@
   <style>
     body { background-color: #f8f9fa; }
     .card-header { font-weight: 600; }
+    .nav-pills .nav-link.active { background-color: #dc3545; }
+    .nav-pills .nav-link { color: #495057; font-weight: 500; }
   </style>
 </head>
 <body>
@@ -34,12 +36,12 @@
     </div>
   </div>
 
-  <!-- Dashboard & Farmer CRUD Section -->
+  <!-- Dashboard App Section -->
   <div id="app-section" class="container py-4 d-none">
     <header class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
       <div>
         <h3 class="text-danger mb-0">🍓 Dedy Strobery Manager</h3>
-        <small class="text-muted">Farmer Management Module</small>
+        <small class="text-muted">Operations & Harvest Management</small>
       </div>
       <div>
         <span class="me-3 text-secondary">Logged in as <strong id="logged-user">Manager</strong></span>
@@ -47,69 +49,144 @@
       </div>
     </header>
 
-    <div class="row g-4">
-      <!-- Add / Edit Farmer Form -->
-      <div class="col-lg-4">
-        <div class="card shadow-sm border-0">
-          <div class="card-header bg-white" id="form-title">Add New Farmer</div>
-          <div class="card-body">
-            <form id="farmer-form">
-              <input type="hidden" id="farmer-id">
-              <div class="mb-3">
-                <label class="form-label">Farmer Name</label>
-                <input type="text" id="farmer-name" class="form-control" required>
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-4" id="mainTab" role="tablist">
+      <li class="nav-item">
+        <button class="nav-link active" id="farmers-tab" data-bs-toggle="pill" data-bs-target="#farmers-pane" type="button">👨‍🌾 Farmer Management</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" id="harvest-tab" data-bs-toggle="pill" data-bs-target="#harvest-pane" type="button">🍓 Harvest Entry & Payment</button>
+      </li>
+    </ul>
+
+    <div class="tab-content" id="mainTabContent">
+      <!-- Tab 1: Farmer CRUD -->
+      <div class="tab-pane fade show active" id="farmers-pane">
+        <div class="row g-4">
+          <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+              <div class="card-header bg-white" id="form-title">Add New Farmer</div>
+              <div class="card-body">
+                <form id="farmer-form">
+                  <input type="hidden" id="farmer-id">
+                  <div class="mb-3">
+                    <label class="form-label">Farmer Name</label>
+                    <input type="text" id="farmer-name" class="form-control" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">WhatsApp / Phone</label>
+                    <input type="text" id="farmer-phone" class="form-control" placeholder="0812..." required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Address / Village</label>
+                    <textarea id="farmer-address" class="form-control" rows="2" required></textarea>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger flex-grow-1" id="save-btn">Save Farmer</button>
+                    <button type="button" class="btn btn-light d-none" id="cancel-btn">Cancel</button>
+                  </div>
+                </form>
               </div>
-              <div class="mb-3">
-                <label class="form-label">WhatsApp / Phone</label>
-                <input type="text" id="farmer-phone" class="form-control" required>
+            </div>
+          </div>
+
+          <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+              <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span>Registered Farmers</span>
+                <span class="badge bg-danger" id="farmer-count">0</span>
               </div>
-              <div class="mb-3">
-                <label class="form-label">Address / Village</label>
-                <textarea id="farmer-address" class="form-control" rows="2" required></textarea>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>#</th>
+                      <th>Name</th>
+                      <th>Phone / WA</th>
+                      <th>Address</th>
+                      <th class="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="farmer-table-body"></tbody>
+                </table>
               </div>
-              <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-danger flex-grow-1" id="save-btn">Save Farmer</button>
-                <button type="button" class="btn btn-light d-none" id="cancel-btn">Cancel</button>
-              </div>
-            </form>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Farmer List Table -->
-      <div class="col-lg-8">
-        <div class="card shadow-sm border-0">
-          <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <span>Registered Farmers</span>
-            <span class="badge bg-danger" id="farmer-count">0</span>
+      <!-- Tab 2: Harvest Entry & Automatic Payment (DSS-12) -->
+      <div class="tab-pane fade" id="harvest-pane">
+        <div class="row g-4">
+          <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+              <div class="card-header bg-white">🍓 Record Harvest Entry</div>
+              <div class="card-body">
+                <form id="harvest-form">
+                  <div class="mb-3">
+                    <label class="form-label">Select Farmer</label>
+                    <select id="harvest-farmer" class="form-select" required>
+                      <option value="">-- Choose Farmer --</option>
+                    </select>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Date</label>
+                    <input type="date" id="harvest-date" class="form-control" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Weight (kg)</label>
+                    <input type="number" step="0.1" min="0.1" id="harvest-weight" class="form-control" placeholder="e.g. 25.5" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Price per kg (Rp)</label>
+                    <input type="number" step="500" min="1000" id="harvest-price" class="form-control" value="25000" required>
+                  </div>
+                  <div class="mb-3 p-3 bg-light rounded border">
+                    <span class="text-muted small d-block mb-1">Automatic Total Payment:</span>
+                    <h4 class="text-danger mb-0" id="harvest-total-preview">Rp 0</h4>
+                  </div>
+                  <button type="submit" class="btn btn-danger w-100">Save Harvest Record</button>
+                </form>
+              </div>
+            </div>
           </div>
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>#</th>
-                  <th>Name</th>
-                  <th>Phone / WA</th>
-                  <th>Address</th>
-                  <th class="text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="farmer-table-body">
-                <!-- Rows injected dynamically -->
-              </tbody>
-            </table>
+
+          <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+              <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span>Harvest & Payment History</span>
+                <span class="badge bg-danger" id="harvest-count">0</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Date</th>
+                      <th>Farmer</th>
+                      <th>Weight</th>
+                      <th>Price / kg</th>
+                      <th>Total Payment</th>
+                      <th class="text-end">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody id="harvest-table-body"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     const DEFAULT_USER = { user: "admin", pass: "admin123" };
     let farmers = JSON.parse(localStorage.getItem("dsm_farmers")) || [
-      { id: 1, name: "Pak Asep", phone: "081234567890", address: "Ciwidey Blok A" },
-      { id: 2, name: "Bu Siti", phone: "081298765432", address: "Ciwidey Blok C" }
+      { id: 1, name: "Pak Asep", phone: "6281234567890", address: "Ciwidey Blok A" },
+      { id: 2, name: "Bu Siti", phone: "6281298765432", address: "Ciwidey Blok C" }
     ];
+    let harvests = JSON.parse(localStorage.getItem("dsm_harvests")) || [];
 
     // Auth Elements
     const loginSection = document.getElementById("login-section");
@@ -118,7 +195,7 @@
     const loginAlert = document.getElementById("login-alert");
     const logoutBtn = document.getElementById("logout-btn");
 
-    // Farmer Form Elements
+    // Farmer Elements
     const farmerForm = document.getElementById("farmer-form");
     const farmerIdInput = document.getElementById("farmer-id");
     const farmerNameInput = document.getElementById("farmer-name");
@@ -130,11 +207,26 @@
     const farmerTableBody = document.getElementById("farmer-table-body");
     const farmerCount = document.getElementById("farmer-count");
 
+    // Harvest Elements (DSS-12)
+    const harvestForm = document.getElementById("harvest-form");
+    const harvestFarmer = document.getElementById("harvest-farmer");
+    const harvestDate = document.getElementById("harvest-date");
+    const harvestWeight = document.getElementById("harvest-weight");
+    const harvestPrice = document.getElementById("harvest-price");
+    const harvestTotalPreview = document.getElementById("harvest-total-preview");
+    const harvestTableBody = document.getElementById("harvest-table-body");
+    const harvestCount = document.getElementById("harvest-count");
+
+    // Default Date Today
+    harvestDate.value = new Date().toISOString().split("T")[0];
+
     function checkAuth() {
       if (sessionStorage.getItem("dsm_auth") === "true") {
         loginSection.classList.add("d-none");
         appSection.classList.remove("d-none");
         renderFarmers();
+        populateFarmerDropdown();
+        renderHarvests();
       } else {
         loginSection.classList.remove("d-none");
         appSection.classList.add("d-none");
@@ -160,9 +252,93 @@
       checkAuth();
     });
 
-    function saveToStorage() {
+    // Auto Calculation Logic (Weight * Price)
+    function calculateTotal() {
+      const weight = parseFloat(harvestWeight.value) || 0;
+      const price = parseFloat(harvestPrice.value) || 0;
+      const total = weight * price;
+      harvestTotalPreview.textContent = "Rp " + total.toLocaleString("id-ID");
+      return total;
+    }
+
+    harvestWeight.addEventListener("input", calculateTotal);
+    harvestPrice.addEventListener("input", calculateTotal);
+
+    function populateFarmerDropdown() {
+      harvestFarmer.innerHTML = `<option value="">-- Choose Farmer --</option>`;
+      farmers.forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f.name;
+        opt.setAttribute("data-phone", f.phone);
+        opt.textContent = `${f.name} (${f.address})`;
+        harvestFarmer.appendChild(opt);
+      });
+    }
+
+    function renderHarvests() {
+      harvestTableBody.innerHTML = "";
+      harvestCount.textContent = harvests.length;
+
+      if (harvests.length === 0) {
+        harvestTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">No harvest entries recorded yet.</td></tr>`;
+        return;
+      }
+
+      harvests.forEach((h, idx) => {
+        const tr = document.createElement("tr");
+        const formattedTotal = "Rp " + Number(h.total).toLocaleString("id-ID");
+        const formattedPrice = "Rp " + Number(h.price).toLocaleString("id-ID");
+        const waMsg = encodeURIComponent(`*NOTA PEMBAYARAN PANEN STROBERI*\n------------------------------\nPetani: ${h.farmer}\nTanggal: ${h.date}\nBerat: ${h.weight} kg\nHarga/kg: ${formattedPrice}\n*Total Dibayarkan: ${formattedTotal}*\n------------------------------\nTerima kasih atas kerja samanya!\n_Dedy Strobery Manager_`);
+        const waLink = `https://wa.me/${h.phone}?text=${waMsg}`;
+
+        tr.innerHTML = `
+          <td>${h.date}</td>
+          <td><strong>${h.farmer}</strong></td>
+          <td>${h.weight} kg</td>
+          <td>${formattedPrice}</td>
+          <td><strong class="text-danger">${formattedTotal}</strong></td>
+          <td class="text-end">
+            <a href="${waLink}" target="_blank" class="btn btn-sm btn-outline-success">WhatsApp Nota</a>
+          </td>
+        `;
+        harvestTableBody.appendChild(tr);
+      });
+    }
+
+    harvestForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const selectedOption = harvestFarmer.options[harvestFarmer.selectedIndex];
+      const farmerName = selectedOption.value;
+      const farmerPhone = selectedOption.getAttribute("data-phone") || "";
+      const date = harvestDate.value;
+      const weight = parseFloat(harvestWeight.value);
+      const price = parseFloat(harvestPrice.value);
+      const total = weight * price;
+
+      const record = {
+        id: Date.now(),
+        farmer: farmerName,
+        phone: farmerPhone,
+        date: date,
+        weight: weight,
+        price: price,
+        total: total
+      };
+
+      harvests.unshift(record);
+      localStorage.setItem("dsm_harvests", JSON.stringify(harvests));
+      renderHarvests();
+
+      harvestWeight.value = "";
+      harvestTotalPreview.textContent = "Rp 0";
+      alert("Harvest entry recorded successfully!");
+    });
+
+    // Farmer CRUD Logic
+    function saveFarmers() {
       localStorage.setItem("dsm_farmers", JSON.stringify(farmers));
       renderFarmers();
+      populateFarmerDropdown();
     }
 
     function renderFarmers() {
@@ -199,15 +375,13 @@
 
       if (id) {
         const index = farmers.findIndex(f => f.id == id);
-        if (index !== -1) {
-          farmers[index] = { id: Number(id), name, phone, address };
-        }
+        if (index !== -1) farmers[index] = { id: Number(id), name, phone, address };
       } else {
         farmers.push({ id: Date.now(), name, phone, address });
       }
 
-      resetForm();
-      saveToStorage();
+      resetFarmerForm();
+      saveFarmers();
     });
 
     window.editFarmer = function(id) {
@@ -225,14 +399,14 @@
     window.deleteFarmer = function(id) {
       if (confirm("Are you sure you want to delete this farmer?")) {
         farmers = farmers.filter(f => f.id !== id);
-        saveToStorage();
-        resetForm();
+        saveFarmers();
+        resetFarmerForm();
       }
     };
 
-    cancelBtn.addEventListener("click", resetForm);
+    cancelBtn.addEventListener("click", resetFarmerForm);
 
-    function resetForm() {
+    function resetFarmerForm() {
       farmerForm.reset();
       farmerIdInput.value = "";
       formTitle.textContent = "Add New Farmer";

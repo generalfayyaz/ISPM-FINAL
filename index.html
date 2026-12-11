@@ -41,13 +41,44 @@
     <header class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
       <div>
         <h3 class="text-danger mb-0">🍓 Dedy Strobery Manager</h3>
-        <small class="text-muted">Operations & Harvest Management</small>
+        <small class="text-muted">Operations, Stock & Harvest Management</small>
       </div>
       <div>
         <span class="me-3 text-secondary">Logged in as <strong id="logged-user">Manager</strong></span>
         <button id="logout-btn" class="btn btn-outline-secondary btn-sm">Logout</button>
       </div>
     </header>
+
+    <!-- Automatic Stock & Monthly Summary Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card shadow-sm border-0 border-start border-4 border-danger">
+          <div class="card-body">
+            <div class="text-muted small">Available Strawberry Stock</div>
+            <h4 class="mb-0 text-danger" id="summary-stock-kg">0 kg</h4>
+            <small class="text-muted">Auto-updated from recorded harvests</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-sm border-0 border-start border-4 border-success">
+          <div class="card-body">
+            <div class="text-muted small">Monthly Harvest Payout / Value</div>
+            <h4 class="mb-0 text-success" id="summary-monthly-total">Rp 0</h4>
+            <small class="text-muted" id="summary-month-label">Current Month</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-sm border-0 border-start border-4 border-primary">
+          <div class="card-body">
+            <div class="text-muted small">Total Harvest Entries</div>
+            <h4 class="mb-0 text-primary" id="summary-entry-count">0</h4>
+            <small class="text-muted">Active farmers: <span id="summary-farmer-count">0</span></small>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Navigation Tabs -->
     <ul class="nav nav-pills mb-4" id="mainTab" role="tablist">
@@ -115,7 +146,7 @@
         </div>
       </div>
 
-      <!-- Tab 2: Harvest Entry & Automatic Payment (DSS-12) -->
+      <!-- Tab 2: Harvest Entry & Automatic Payment -->
       <div class="tab-pane fade" id="harvest-pane">
         <div class="row g-4">
           <div class="col-lg-4">
@@ -132,6 +163,14 @@
                   <div class="mb-3">
                     <label class="form-label">Date</label>
                     <input type="date" id="harvest-date" class="form-control" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Strawberry Grade (CR-01)</label>
+                    <select id="harvest-grade" class="form-select" required>
+                      <option value="Grade A (Super)">Grade A (Super)</option>
+                      <option value="Grade B (Standard)">Grade B (Standard)</option>
+                      <option value="Grade C (Jam/Processing)">Grade C (Jam/Processing)</option>
+                    </select>
                   </div>
                   <div class="mb-3">
                     <label class="form-label">Weight (kg)</label>
@@ -154,7 +193,7 @@
           <div class="col-lg-8">
             <div class="card shadow-sm border-0">
               <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <span>Harvest & Payment History</span>
+                <span>Harvest, Payment & Nota History</span>
                 <span class="badge bg-danger" id="harvest-count">0</span>
               </div>
               <div class="table-responsive">
@@ -163,10 +202,10 @@
                     <tr>
                       <th>Date</th>
                       <th>Farmer</th>
+                      <th>Grade</th>
                       <th>Weight</th>
-                      <th>Price / kg</th>
                       <th>Total Payment</th>
-                      <th class="text-end">Receipt</th>
+                      <th class="text-end">Nota</th>
                     </tr>
                   </thead>
                   <tbody id="harvest-table-body"></tbody>
@@ -207,18 +246,41 @@
     const farmerTableBody = document.getElementById("farmer-table-body");
     const farmerCount = document.getElementById("farmer-count");
 
-    // Harvest Elements (DSS-12)
+    // Harvest Elements
     const harvestForm = document.getElementById("harvest-form");
     const harvestFarmer = document.getElementById("harvest-farmer");
     const harvestDate = document.getElementById("harvest-date");
+    const harvestGrade = document.getElementById("harvest-grade");
     const harvestWeight = document.getElementById("harvest-weight");
     const harvestPrice = document.getElementById("harvest-price");
     const harvestTotalPreview = document.getElementById("harvest-total-preview");
     const harvestTableBody = document.getElementById("harvest-table-body");
     const harvestCount = document.getElementById("harvest-count");
 
+    // Summary Dashboard Elements
+    const summaryStockKg = document.getElementById("summary-stock-kg");
+    const summaryMonthlyTotal = document.getElementById("summary-monthly-total");
+    const summaryMonthLabel = document.getElementById("summary-month-label");
+    const summaryEntryCount = document.getElementById("summary-entry-count");
+    const summaryFarmerCount = document.getElementById("summary-farmer-count");
+
     // Default Date Today
     harvestDate.value = new Date().toISOString().split("T")[0];
+
+    function updateSummaryDashboard() {
+      const totalKg = harvests.reduce((sum, h) => sum + (parseFloat(h.weight) || 0), 0);
+      const currentYM = new Date().toISOString().slice(0, 7);
+
+      const monthlyAmount = harvests
+        .filter(h => (h.date || "").startsWith(currentYM))
+        .reduce((sum, h) => sum + (Number(h.total) || 0), 0);
+
+      summaryStockKg.textContent = `${Number(totalKg.toFixed(1)).toLocaleString("id-ID")} kg`;
+      summaryMonthlyTotal.textContent = "Rp " + monthlyAmount.toLocaleString("id-ID");
+      summaryMonthLabel.textContent = `Period: ${currentYM}`;
+      summaryEntryCount.textContent = harvests.length;
+      summaryFarmerCount.textContent = farmers.length;
+    }
 
     function checkAuth() {
       if (sessionStorage.getItem("dsm_auth") === "true") {
@@ -227,6 +289,7 @@
         renderFarmers();
         populateFarmerDropdown();
         renderHarvests();
+        updateSummaryDashboard();
       } else {
         loginSection.classList.remove("d-none");
         appSection.classList.add("d-none");
@@ -275,6 +338,17 @@
       });
     }
 
+    function buildWhatsAppNotaUrl(record) {
+      const formattedTotal = "Rp " + Number(record.total).toLocaleString("id-ID");
+      const formattedPrice = "Rp " + Number(record.price).toLocaleString("id-ID");
+      const cleanPhone = (record.phone || "").replace(/[^0-9]/g, "");
+      const gradeLabel = record.grade || "Grade A (Super)";
+      const waMsg = encodeURIComponent(
+        `*NOTA PEMBAYARAN PANEN STROBERI*\n------------------------------\nPetani: ${record.farmer}\nTanggal: ${record.date}\nKualitas: ${gradeLabel}\nBerat: ${record.weight} kg\nHarga/kg: ${formattedPrice}\n*Total Dibayarkan: ${formattedTotal}*\n------------------------------\nTerima kasih atas kerja samanya!\n_Dedy Strobery Manager_`
+      );
+      return `https://wa.me/${cleanPhone}?text=${waMsg}`;
+    }
+
     function renderHarvests() {
       harvestTableBody.innerHTML = "";
       harvestCount.textContent = harvests.length;
@@ -284,18 +358,17 @@
         return;
       }
 
-      harvests.forEach((h, idx) => {
+      harvests.forEach((h) => {
         const tr = document.createElement("tr");
         const formattedTotal = "Rp " + Number(h.total).toLocaleString("id-ID");
-        const formattedPrice = "Rp " + Number(h.price).toLocaleString("id-ID");
-        const waMsg = encodeURIComponent(`*NOTA PEMBAYARAN PANEN STROBERI*\n------------------------------\nPetani: ${h.farmer}\nTanggal: ${h.date}\nBerat: ${h.weight} kg\nHarga/kg: ${formattedPrice}\n*Total Dibayarkan: ${formattedTotal}*\n------------------------------\nTerima kasih atas kerja samanya!\n_Dedy Strobery Manager_`);
-        const waLink = `https://wa.me/${h.phone}?text=${waMsg}`;
+        const gradeBadge = h.grade || "Grade A (Super)";
+        const waLink = buildWhatsAppNotaUrl(h);
 
         tr.innerHTML = `
           <td>${h.date}</td>
           <td><strong>${h.farmer}</strong></td>
+          <td><span class="badge bg-secondary">${gradeBadge}</span></td>
           <td>${h.weight} kg</td>
-          <td>${formattedPrice}</td>
           <td><strong class="text-danger">${formattedTotal}</strong></td>
           <td class="text-end">
             <a href="${waLink}" target="_blank" class="btn btn-sm btn-outline-success">WhatsApp Nota</a>
@@ -311,6 +384,7 @@
       const farmerName = selectedOption.value;
       const farmerPhone = selectedOption.getAttribute("data-phone") || "";
       const date = harvestDate.value;
+      const grade = harvestGrade.value;
       const weight = parseFloat(harvestWeight.value);
       const price = parseFloat(harvestPrice.value);
       const total = weight * price;
@@ -320,6 +394,7 @@
         farmer: farmerName,
         phone: farmerPhone,
         date: date,
+        grade: grade,
         weight: weight,
         price: price,
         total: total
@@ -328,6 +403,7 @@
       harvests.unshift(record);
       localStorage.setItem("dsm_harvests", JSON.stringify(harvests));
       renderHarvests();
+      updateSummaryDashboard();
 
       harvestWeight.value = "";
       harvestTotalPreview.textContent = "Rp 0";
@@ -339,6 +415,7 @@
       localStorage.setItem("dsm_farmers", JSON.stringify(farmers));
       renderFarmers();
       populateFarmerDropdown();
+      updateSummaryDashboard();
     }
 
     function renderFarmers() {

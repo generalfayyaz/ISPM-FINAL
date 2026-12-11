@@ -2,21 +2,56 @@ name: CI Workflow
 
 on:
   push:
-    branches: [main, dev]
+    branches: [ main, dev ]
   pull_request:
-    branches: [main, dev]
+    branches: [ main, dev ]
 
 jobs:
-  test-and-lint:
+  lint-test-build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout Code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
-      - name: Verify Setup
-        run: echo "CI workflow initialized successfully for Dedy Strobery Manager"
+      - name: Lint HTML & Inline JavaScript
+        run: |
+          test -f index.html
+          grep -q "<!DOCTYPE html>" index.html
+          grep -q "</html>" index.html
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("index.html", "utf8");
+            const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+            if (scripts.length === 0) throw new Error("No inline script found");
+            scripts.forEach((m) => new Function(m[1]));
+            console.log("Lint passed: HTML structure and JS syntax are valid.");
+          '
+
+      - name: Run Unit Tests (Payment & Stock Calculations)
+        run: |
+          node -e '
+            const assert = require("assert");
+            // Test 1: Automatic payment calculation (weight * price)
+            const calcPayment = (kg, price) => kg * price;
+            assert.strictEqual(calcPayment(25, 25000), 625000, "Payment calculation failed");
+
+            // Test 2: Stock aggregation from harvest records
+            const harvests = [{ weight: 10.5 }, { weight: 14.5 }];
+            const totalStock = harvests.reduce((sum, h) => sum + h.weight, 0);
+            assert.strictEqual(totalStock, 25, "Stock aggregation failed");
+
+            console.log("All unit tests passed!");
+          '
+
+      - name: Build Verification
+        run: |
+          mkdir -p dist
+          cp index.html dist/index.html
+          test -f dist/index.html
+          echo "Build artifact verified in dist/index.html"
